@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">PB</string>
+    <string name="tagline">Battery Depot Sales &amp; Stock Operations</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="nav_overview">Overview</string>
+    <string name="nav_jobs">Jobs</string>
+    <string name="nav_stock">Stock</string>
+    <string name="nav_warranty">Warranty</string>
+    <string name="nav_riders">Riders</string>
+    <string name="tab_new_stock">New Stock</string>
+    <string name="tab_stock_log">Stock-In Log</string>
+    <string name="tab_second_hand">2nd-Hand</string>
+    <string name="tab_scrap">Scrap</string>
+    <string name="action_new_job">Add Job</string>
+    <string name="action_stock_in">Stock In</string>
+    <string name="action_share_report">Share Report</string>
+    <string name="action_copy_report">Copy</string>
+    <string name="empty_workspace_title">Ready for daily ops</string>
+    <string name="empty_workspace_desc">No records yet. Start by adding a branch, rider, job, or stock item.</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
+    <string name="cd_hero_banner">Carbon black banner with crimson red light accents</string>
+    <string name="cd_auth_hero">Matte black automotive batteries with crimson red rim lighting</string>
+    <string name="cd_app_logo">PB battery emblem</string>
+</resources>

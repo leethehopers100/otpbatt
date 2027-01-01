@@ -1,0 +1,370 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function isDeveloper() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'lee.utusansehari@gmail.com';
+    }
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+    function isNonNegInt(v, maxVal) {
+      return v is int && v >= 0 && v <= maxVal;
+    }
+    function isNonNegNum(v, maxVal) {
+      return (v is int || v is float) && v >= 0 && v <= maxVal;
+    }
+    function isOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+    function isOptNonNegNum(data, key, maxVal) {
+      return !(key in data) || isNonNegNum(data[key], maxVal);
+    }
+    function isOptNonNegInt(data, key, maxVal) {
+      return !(key in data) || isNonNegInt(data[key], maxVal);
+    }
+
+    function isValidBranchSettings(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.branchName is string && data.branchName.size() >= 1 && data.branchName.size() <= 60 &&
+        isOptString(data, 'branchAddress', 200) &&
+        isOptString(data, 'branchPhone', 40) &&
+        data.reportDate is string && data.reportDate.size() >= 1 && data.reportDate.size() <= 20 &&
+        data.reportMonthLabel is string && data.reportMonthLabel.size() >= 1 && data.reportMonthLabel.size() <= 30 &&
+        isNonNegInt(data.batteriesSold, 100000) &&
+        isNonNegInt(data.warrantyCount, 100000) &&
+        isNonNegInt(data.freeWarrantyCount, 100000) &&
+        isNonNegInt(data.jumpstartCount, 100000) &&
+        isNonNegInt(data.troubleshootCount, 100000) &&
+        isNonNegInt(data.chargingCount, 100000) &&
+        isNonNegInt(data.secondHandCount, 100000) &&
+        isNonNegInt(data.totalBatterySalesNote, 100000);
+    }
+
+    function isValidDailyJob(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isOptString(data, 'branchId', 128) &&
+        data.date is string && data.date.size() >= 1 && data.date.size() <= 20 &&
+        data.batterySize is string && data.batterySize.size() >= 1 && data.batterySize.size() <= 40 &&
+        data.brandModel is string && data.brandModel.size() >= 1 && data.brandModel.size() <= 60 &&
+        data.jobType in ['BATTERY', 'WARRANTY', 'FREE_WARRANTY', 'JUMPSTART', 'TROUBLESHOOT', 'CHARGING', 'SECOND_HAND'] &&
+        data.quantity is int && data.quantity >= 1 && data.quantity <= 1000 &&
+        data.riderName is string && data.riderName.size() >= 1 && data.riderName.size() <= 50 &&
+        isOptString(data, 'riderProfileId', 128) &&
+        isOptString(data, 'stockItemId', 128) &&
+        isNonNegNum(data.amountRm, 1000000) &&
+        isOptNonNegNum(data, 'discountRm', 1000000) &&
+        isOptNonNegNum(data, 'extraRm', 100000) &&
+        isOptNonNegNum(data, 'otherExtraRm', 100000) &&
+        isOptString(data, 'customerPlate', 30) &&
+        isOptString(data, 'customerName', 80) &&
+        isOptString(data, 'customerPhone', 30) &&
+        isOptString(data, 'note', 400) &&
+        isOptString(data, 'paymentMethod', 30) &&
+        isOptString(data, 'scrapCategory', 50) &&
+        isOptNonNegInt(data, 'scrapQty', 1000) &&
+        isOptNonNegInt(data, 'warrantyMonths', 120);
+    }
+
+    function isValidStockItem(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isOptString(data, 'branchId', 128) &&
+        data.groupName is string && data.groupName.size() >= 1 && data.groupName.size() <= 50 &&
+        isNonNegInt(data.groupOrder, 500) &&
+        data.variantName is string && data.variantName.size() >= 1 && data.variantName.size() <= 80 &&
+        isNonNegInt(data.quantity, 10000) &&
+        isNonNegInt(data.warrantyQty, 10000) &&
+        isOptNonNegNum(data, 'unitPriceRm', 100000) &&
+        isOptString(data, 'displayDetail', 120) &&
+        isNonNegInt(data.lowStockThreshold, 100);
+    }
+
+    function isValidStockMovement(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isOptString(data, 'branchId', 128) &&
+        data.stockItemId is string && data.stockItemId.size() >= 1 && data.stockItemId.size() <= 128 &&
+        data.groupName is string && data.groupName.size() >= 1 && data.groupName.size() <= 50 &&
+        data.variantName is string && data.variantName.size() >= 1 && data.variantName.size() <= 80 &&
+        data.movementType in ['STOCK_IN', 'STOCK_OUT', 'ADJUST', 'WARRANTY_IN'] &&
+        data.quantityDelta is int && data.quantityDelta >= -10000 && data.quantityDelta <= 10000 &&
+        isOptString(data, 'supplier', 80) &&
+        isOptString(data, 'referenceNo', 60) &&
+        isOptString(data, 'note', 200) &&
+        data.date is string && data.date.size() >= 1 && data.date.size() <= 20;
+    }
+
+    function isValidSecondHandItem(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isOptString(data, 'branchId', 128) &&
+        data.sizeCode is string && data.sizeCode.size() >= 1 && data.sizeCode.size() <= 40 &&
+        isNonNegInt(data.quantity, 10000) &&
+        isNonNegInt(data.floatingQty, 10000) &&
+        isOptString(data, 'detailText', 120) &&
+        isOptString(data, 'floatingNote', 80) &&
+        isNonNegInt(data.groupOrder, 500);
+    }
+
+    function isValidScrapItem(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isOptString(data, 'branchId', 128) &&
+        data.categoryName is string && data.categoryName.size() >= 1 && data.categoryName.size() <= 50 &&
+        isNonNegInt(data.quantity, 100000) &&
+        data.monthLabel is string && data.monthLabel.size() >= 1 && data.monthLabel.size() <= 30 &&
+        isNonNegInt(data.groupOrder, 500);
+    }
+
+    function isValidRiderProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.branchId is string && data.branchId.size() >= 1 && data.branchId.size() <= 128 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 50 &&
+        (!('isWorking' in data) || data.isWorking is bool);
+    }
+
+    function isValidWarrantyClaim(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isOptString(data, 'branchId', 128) &&
+        data.date is string && data.date.size() >= 1 && data.date.size() <= 20 &&
+        data.batterySize is string && data.batterySize.size() >= 1 && data.batterySize.size() <= 40 &&
+        data.brandModel is string && data.brandModel.size() >= 1 && data.brandModel.size() <= 60 &&
+        data.status in ['PENDING', 'APPROVED', 'PROGRESS_SUPPLIER', 'REPLACED', 'REJECTED'] &&
+        (!('claimType' in data) || data.claimType in ['NEW_BATTERY', 'REPAIR', 'SUPPLIER_CLAIM']) &&
+        isOptString(data, 'deductedStockId', 128) &&
+        isOptString(data, 'customerPlate', 30) &&
+        isOptString(data, 'customerName', 80) &&
+        isOptString(data, 'customerPhone', 30) &&
+        isOptString(data, 'supplier', 80) &&
+        isOptString(data, 'serialNo', 60) &&
+        isOptString(data, 'note', 400);
+    }
+
+    function isValidRiderDailySales(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isOptString(data, 'branchId', 128) &&
+        isOptString(data, 'riderProfileId', 128) &&
+        data.riderName is string && data.riderName.size() >= 1 && data.riderName.size() <= 50 &&
+        data.reportDate is string && data.reportDate.size() >= 1 && data.reportDate.size() <= 20 &&
+        isNonNegNum(data.dailySalesRm, 1000000) &&
+        isNonNegNum(data.extraRm, 100000) &&
+        isNonNegNum(data.otherExtraRm, 100000) &&
+        isNonNegNum(data.advanceRm, 100000) &&
+        isNonNegNum(data.medicalRm, 100000) &&
+        isNonNegInt(data.leaveDays, 31) &&
+        isNonNegInt(data.dailyBatteryJobs, 500) &&
+        isNonNegInt(data.monthlyJobs, 5000) &&
+        isOptString(data, 'monthlyPeriodLabel', 40);
+    }
+
+    match /appConfig/{configId} {
+      allow get: if configId == 'global';
+      allow list: if false;
+      allow create, update: if configId == 'global' &&
+        isDeveloper() &&
+        incoming().isLocked is bool &&
+        isOptString(incoming(), 'lockMessage', 240) &&
+        isOptNonNegInt(incoming(), 'latestVersionCode', 1000000) &&
+        isOptString(incoming(), 'latestVersionName', 40) &&
+        isOptString(incoming(), 'updateNotes', 500) &&
+        (
+          !('updateUrl' in incoming()) ||
+          (incoming().updateUrl is string &&
+            incoming().updateUrl.size() <= 400 &&
+            (incoming().updateUrl == '' || incoming().updateUrl.matches('^https://.*')))
+        ) &&
+        incoming().keys().hasAll(['isLocked', 'updatedAt']) &&
+        incoming().keys().hasOnly(['isLocked', 'lockMessage', 'latestVersionCode', 'latestVersionName', 'updateNotes', 'updateUrl', 'updatedAt']) &&
+        isValidTimestamp(incoming().updatedAt);
+      allow delete: if false;
+    }
+
+    match /users/{userId} {
+      match /branches/{branchId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(branchId);
+        allow create: if isOwner(userId) && isValidId(branchId) &&
+          isValidBranchSettings(incoming(), userId) &&
+          incoming().keys().hasAll(['userId', 'branchName', 'reportDate', 'reportMonthLabel', 'batteriesSold', 'warrantyCount', 'freeWarrantyCount', 'jumpstartCount', 'troubleshootCount', 'chargingCount', 'secondHandCount', 'totalBatterySalesNote', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'branchName', 'branchAddress', 'branchPhone', 'reportDate', 'reportMonthLabel', 'batteriesSold', 'warrantyCount', 'freeWarrantyCount', 'jumpstartCount', 'troubleshootCount', 'chargingCount', 'secondHandCount', 'totalBatterySalesNote', 'createdAt', 'updatedAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt);
+        allow update: if isOwner(userId) && isValidId(branchId) &&
+          isValidBranchSettings(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['branchName', 'branchAddress', 'branchPhone', 'reportDate', 'reportMonthLabel', 'batteriesSold', 'warrantyCount', 'freeWarrantyCount', 'jumpstartCount', 'troubleshootCount', 'chargingCount', 'secondHandCount', 'totalBatterySalesNote', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(branchId);
+      }
+
+      match /settings/{settingId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(settingId);
+        allow create: if isOwner(userId) && isValidId(settingId) &&
+          isValidBranchSettings(incoming(), userId) &&
+          incoming().keys().hasAll(['userId', 'branchName', 'reportDate', 'reportMonthLabel', 'batteriesSold', 'warrantyCount', 'freeWarrantyCount', 'jumpstartCount', 'troubleshootCount', 'chargingCount', 'secondHandCount', 'totalBatterySalesNote', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'branchName', 'branchAddress', 'branchPhone', 'reportDate', 'reportMonthLabel', 'batteriesSold', 'warrantyCount', 'freeWarrantyCount', 'jumpstartCount', 'troubleshootCount', 'chargingCount', 'secondHandCount', 'totalBatterySalesNote', 'createdAt', 'updatedAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt);
+        allow update: if isOwner(userId) && isValidId(settingId) &&
+          isValidBranchSettings(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['branchName', 'branchAddress', 'branchPhone', 'reportDate', 'reportMonthLabel', 'batteriesSold', 'warrantyCount', 'freeWarrantyCount', 'jumpstartCount', 'troubleshootCount', 'chargingCount', 'secondHandCount', 'totalBatterySalesNote', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(settingId);
+      }
+
+      match /jobs/{jobId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(jobId);
+        allow create: if isOwner(userId) && isValidId(jobId) &&
+          isValidDailyJob(incoming(), userId) &&
+          incoming().keys().hasAll(['userId', 'date', 'batterySize', 'brandModel', 'jobType', 'quantity', 'riderName', 'amountRm', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'branchId', 'date', 'batterySize', 'brandModel', 'jobType', 'quantity', 'riderName', 'riderProfileId', 'stockItemId', 'amountRm', 'discountRm', 'extraRm', 'otherExtraRm', 'customerPlate', 'customerName', 'customerPhone', 'note', 'paymentMethod', 'scrapCategory', 'scrapQty', 'warrantyMonths', 'createdAt', 'updatedAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt);
+        allow update: if isOwner(userId) && isValidId(jobId) &&
+          isValidDailyJob(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['branchId', 'date', 'batterySize', 'brandModel', 'jobType', 'quantity', 'riderName', 'riderProfileId', 'stockItemId', 'amountRm', 'discountRm', 'extraRm', 'otherExtraRm', 'customerPlate', 'customerName', 'customerPhone', 'note', 'paymentMethod', 'scrapCategory', 'scrapQty', 'warrantyMonths', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(jobId);
+      }
+
+      match /stockItems/{itemId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow create: if isOwner(userId) && isValidId(itemId) &&
+          isValidStockItem(incoming(), userId) &&
+          incoming().keys().hasAll(['userId', 'groupName', 'groupOrder', 'variantName', 'quantity', 'warrantyQty', 'lowStockThreshold', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'branchId', 'groupName', 'groupOrder', 'variantName', 'quantity', 'warrantyQty', 'unitPriceRm', 'displayDetail', 'lowStockThreshold', 'createdAt', 'updatedAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt);
+        allow update: if isOwner(userId) && isValidId(itemId) &&
+          isValidStockItem(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['branchId', 'groupName', 'groupOrder', 'variantName', 'quantity', 'warrantyQty', 'unitPriceRm', 'displayDetail', 'lowStockThreshold', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+
+      match /stockMovements/{movementId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(movementId);
+        allow create: if isOwner(userId) && isValidId(movementId) &&
+          isValidStockMovement(incoming(), userId) &&
+          incoming().keys().hasAll(['userId', 'stockItemId', 'groupName', 'variantName', 'movementType', 'quantityDelta', 'date', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'branchId', 'stockItemId', 'groupName', 'variantName', 'movementType', 'quantityDelta', 'supplier', 'referenceNo', 'note', 'date', 'createdAt', 'updatedAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(movementId);
+      }
+
+      match /secondHandItems/{itemId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow create: if isOwner(userId) && isValidId(itemId) &&
+          isValidSecondHandItem(incoming(), userId) &&
+          incoming().keys().hasAll(['userId', 'sizeCode', 'quantity', 'floatingQty', 'groupOrder', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'branchId', 'sizeCode', 'quantity', 'floatingQty', 'detailText', 'floatingNote', 'groupOrder', 'createdAt', 'updatedAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt);
+        allow update: if isOwner(userId) && isValidId(itemId) &&
+          isValidSecondHandItem(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['branchId', 'sizeCode', 'quantity', 'floatingQty', 'detailText', 'floatingNote', 'groupOrder', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+
+      match /scrapItems/{itemId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow create: if isOwner(userId) && isValidId(itemId) &&
+          isValidScrapItem(incoming(), userId) &&
+          incoming().keys().hasAll(['userId', 'categoryName', 'quantity', 'monthLabel', 'groupOrder', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'branchId', 'categoryName', 'quantity', 'monthLabel', 'groupOrder', 'createdAt', 'updatedAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt);
+        allow update: if isOwner(userId) && isValidId(itemId) &&
+          isValidScrapItem(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['branchId', 'categoryName', 'quantity', 'monthLabel', 'groupOrder', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+
+      match /riderProfiles/{profileId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(profileId);
+        allow create: if isOwner(userId) && isValidId(profileId) &&
+          isValidRiderProfile(incoming(), userId) &&
+          incoming().keys().hasAll(['userId', 'branchId', 'name', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'branchId', 'name', 'isWorking', 'createdAt', 'updatedAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt);
+        allow update: if isOwner(userId) && isValidId(profileId) &&
+          isValidRiderProfile(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['branchId', 'name', 'isWorking', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(profileId);
+      }
+
+      match /warrantyClaims/{claimId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(claimId);
+        allow create: if isOwner(userId) && isValidId(claimId) &&
+          isValidWarrantyClaim(incoming(), userId) &&
+          incoming().keys().hasAll(['userId', 'date', 'batterySize', 'brandModel', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'branchId', 'date', 'batterySize', 'brandModel', 'claimType', 'deductedStockId', 'status', 'customerPlate', 'customerName', 'customerPhone', 'supplier', 'serialNo', 'note', 'createdAt', 'updatedAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt);
+        allow update: if isOwner(userId) && isValidId(claimId) &&
+          isValidWarrantyClaim(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['branchId', 'date', 'batterySize', 'brandModel', 'claimType', 'deductedStockId', 'status', 'customerPlate', 'customerName', 'customerPhone', 'supplier', 'serialNo', 'note', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(claimId);
+      }
+
+      match /riders/{riderId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(riderId);
+        allow create: if isOwner(userId) && isValidId(riderId) &&
+          isValidRiderDailySales(incoming(), userId) &&
+          incoming().keys().hasAll(['userId', 'riderName', 'reportDate', 'dailySalesRm', 'extraRm', 'otherExtraRm', 'advanceRm', 'medicalRm', 'leaveDays', 'dailyBatteryJobs', 'monthlyJobs', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'branchId', 'riderProfileId', 'riderName', 'reportDate', 'dailySalesRm', 'extraRm', 'otherExtraRm', 'advanceRm', 'medicalRm', 'leaveDays', 'dailyBatteryJobs', 'monthlyJobs', 'monthlyPeriodLabel', 'createdAt', 'updatedAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt);
+        allow update: if isOwner(userId) && isValidId(riderId) &&
+          isValidRiderDailySales(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['branchId', 'riderProfileId', 'riderName', 'reportDate', 'dailySalesRm', 'extraRm', 'otherExtraRm', 'advanceRm', 'medicalRm', 'leaveDays', 'dailyBatteryJobs', 'monthlyJobs', 'monthlyPeriodLabel', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(riderId);
+      }
+    }
+  }
+}

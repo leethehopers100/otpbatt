@@ -1,0 +1,243 @@
+{
+  "entities": {
+    "Branch": {
+      "title": "Branch",
+      "description": "Branch depot record with monthly sales report counters.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "branchName": { "type": "string" },
+        "reportDate": { "type": "string" },
+        "reportMonthLabel": { "type": "string" },
+        "batteriesSold": { "type": "integer" },
+        "warrantyCount": { "type": "integer" },
+        "freeWarrantyCount": { "type": "integer" },
+        "jumpstartCount": { "type": "integer" },
+        "troubleshootCount": { "type": "integer" },
+        "chargingCount": { "type": "integer" },
+        "secondHandCount": { "type": "integer" },
+        "totalBatterySalesNote": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "branchName", "reportDate", "reportMonthLabel",
+        "batteriesSold", "warrantyCount", "freeWarrantyCount",
+        "jumpstartCount", "troubleshootCount", "chargingCount",
+        "secondHandCount", "totalBatterySalesNote", "createdAt", "updatedAt"
+      ]
+    },
+    "BranchSettings": {
+      "title": "BranchSettings",
+      "description": "Legacy single-branch metadata document kept for compatibility.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "branchName": { "type": "string" },
+        "reportDate": { "type": "string" },
+        "reportMonthLabel": { "type": "string" },
+        "batteriesSold": { "type": "integer" },
+        "warrantyCount": { "type": "integer" },
+        "freeWarrantyCount": { "type": "integer" },
+        "jumpstartCount": { "type": "integer" },
+        "troubleshootCount": { "type": "integer" },
+        "chargingCount": { "type": "integer" },
+        "secondHandCount": { "type": "integer" },
+        "totalBatterySalesNote": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "branchName", "reportDate", "reportMonthLabel",
+        "batteriesSold", "warrantyCount", "freeWarrantyCount",
+        "jumpstartCount", "troubleshootCount", "chargingCount",
+        "secondHandCount", "totalBatterySalesNote", "createdAt", "updatedAt"
+      ]
+    },
+    "DailyJob": {
+      "title": "DailyJob",
+      "description": "A single daily sales or service job record linked to branch, rider, and optional stock item.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "date": { "type": "string" },
+        "batterySize": { "type": "string" },
+        "brandModel": { "type": "string" },
+        "jobType": {
+          "type": "string",
+          "enum": ["BATTERY", "WARRANTY", "FREE_WARRANTY", "JUMPSTART", "TROUBLESHOOT", "CHARGING", "SECOND_HAND"]
+        },
+        "quantity": { "type": "integer" },
+        "riderName": { "type": "string" },
+        "riderProfileId": { "type": "string" },
+        "stockItemId": { "type": "string" },
+        "amountRm": { "type": "number" },
+        "discountRm": { "type": "number" },
+        "extraRm": { "type": "number" },
+        "otherExtraRm": { "type": "number" },
+        "customerPlate": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "date", "batterySize", "brandModel", "jobType", "quantity", "riderName", "amountRm", "createdAt", "updatedAt"]
+    },
+    "StockItem": {
+      "title": "StockItem",
+      "description": "New battery closing stock item grouped by battery size with optional manual unit price.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "groupName": { "type": "string" },
+        "groupOrder": { "type": "integer" },
+        "variantName": { "type": "string" },
+        "quantity": { "type": "integer" },
+        "warrantyQty": { "type": "integer" },
+        "unitPriceRm": { "type": "number" },
+        "displayDetail": { "type": "string" },
+        "lowStockThreshold": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "groupName", "groupOrder", "variantName", "quantity", "warrantyQty", "lowStockThreshold", "createdAt", "updatedAt"]
+    },
+    "StockMovement": {
+      "title": "StockMovement",
+      "description": "Immutable audit log for every battery stock-in entry, stock-out deduction, and adjustment.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "stockItemId": { "type": "string" },
+        "groupName": { "type": "string" },
+        "variantName": { "type": "string" },
+        "movementType": { "type": "string", "enum": ["STOCK_IN", "STOCK_OUT", "ADJUST", "WARRANTY_IN"] },
+        "quantityDelta": { "type": "integer" },
+        "supplier": { "type": "string" },
+        "referenceNo": { "type": "string" },
+        "note": { "type": "string" },
+        "date": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "stockItemId", "groupName", "variantName", "movementType", "quantityDelta", "date", "createdAt", "updatedAt"]
+    },
+    "SecondHandItem": {
+      "title": "SecondHandItem",
+      "description": "Used / second-hand battery inventory item.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "sizeCode": { "type": "string" },
+        "quantity": { "type": "integer" },
+        "floatingQty": { "type": "integer" },
+        "detailText": { "type": "string" },
+        "floatingNote": { "type": "string" },
+        "groupOrder": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "sizeCode", "quantity", "floatingQty", "groupOrder", "createdAt", "updatedAt"]
+    },
+    "ScrapItem": {
+      "title": "ScrapItem",
+      "description": "Monthly scrap battery count per size category.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "categoryName": { "type": "string" },
+        "quantity": { "type": "integer" },
+        "monthLabel": { "type": "string" },
+        "groupOrder": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "categoryName", "quantity", "monthLabel", "groupOrder", "createdAt", "updatedAt"]
+    },
+    "RiderProfile": {
+      "title": "RiderProfile",
+      "description": "Branch rider directory entry (supports add, rename, remove).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "name": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "branchId", "name", "createdAt", "updatedAt"]
+    },
+    "RiderDailySales": {
+      "title": "RiderDailySales",
+      "description": "Daily sales and monthly job count record per rider and date.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "riderProfileId": { "type": "string" },
+        "riderName": { "type": "string" },
+        "reportDate": { "type": "string" },
+        "dailySalesRm": { "type": "number" },
+        "extraRm": { "type": "number" },
+        "otherExtraRm": { "type": "number" },
+        "advanceRm": { "type": "number" },
+        "medicalRm": { "type": "number" },
+        "leaveDays": { "type": "integer" },
+        "dailyBatteryJobs": { "type": "integer" },
+        "monthlyJobs": { "type": "integer" },
+        "monthlyPeriodLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "riderName", "reportDate", "dailySalesRm", "extraRm",
+        "otherExtraRm", "advanceRm", "medicalRm", "leaveDays",
+        "dailyBatteryJobs", "monthlyJobs", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/branches/{branchId}": {
+      "schema": { "$ref": "#/entities/Branch" },
+      "description": "User depot branches and monthly sales summaries."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/BranchSettings" },
+      "description": "Legacy branch configuration document."
+    },
+    "/users/{userId}/jobs/{jobId}": {
+      "schema": { "$ref": "#/entities/DailyJob" },
+      "description": "Daily sales and battery service job logs."
+    },
+    "/users/{userId}/stockItems/{itemId}": {
+      "schema": { "$ref": "#/entities/StockItem" },
+      "description": "New battery closing stock inventory."
+    },
+    "/users/{userId}/stockMovements/{movementId}": {
+      "schema": { "$ref": "#/entities/StockMovement" },
+      "description": "Stock-in entry, stock-out deduction, and adjustment audit logs."
+    },
+    "/users/{userId}/secondHandItems/{itemId}": {
+      "schema": { "$ref": "#/entities/SecondHandItem" },
+      "description": "Second-hand battery inventory."
+    },
+    "/users/{userId}/scrapItems/{itemId}": {
+      "schema": { "$ref": "#/entities/ScrapItem" },
+      "description": "Monthly scrap battery report entries."
+    },
+    "/users/{userId}/riderProfiles/{profileId}": {
+      "schema": { "$ref": "#/entities/RiderProfile" },
+      "description": "Rider name directory per branch."
+    },
+    "/users/{userId}/riders/{riderId}": {
+      "schema": { "$ref": "#/entities/RiderDailySales" },
+      "description": "Daily sales and monthly job counts per rider and date."
+    }
+  }
+}
